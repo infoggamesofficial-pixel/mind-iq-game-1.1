@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MIND IQ - Brain Challenge</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:20px;display:flex;justify-content:center;align-items:center;font-family:Arial,sans-serif;color:white;background:radial-gradient(circle at top,#302052,transparent 55%),linear-gradient(135deg,#090914,#17102d,#251044)}
+.game{width:100%;max-width:680px;padding:28px;border:1px solid #49366c;border-radius:22px;background:rgba(24,20,43,.97);box-shadow:0 20px 70px #0009}
+.hidden{display:none!important}
+.logo{text-align:center;font-size:32px;font-weight:900;letter-spacing:5px;color:#c7a3ff;text-shadow:0 0 25px #925bff}
+.logo span{color:white}
+.subtitle{text-align:center;color:#aaa2bc;font-size:11px;letter-spacing:3px;margin:8px 0 14px}
+.music-control{display:flex;justify-content:center;margin:0 0 22px}
+.music-btn{padding:9px 15px;border:1px solid #594477;border-radius:999px;background:#29213e;color:#d7c7f3;font-size:11px;font-weight:bold;letter-spacing:1px;cursor:pointer;transition:.2s}
+.music-btn:hover{border-color:#b58aff;background:#382653}
+h1{line-height:1.45}
+button{font-family:inherit}
+.menu,.result{text-align:center}
+.menu h1{font-size:29px;margin-top:15px}
+.menu p,.result p{color:#aaa2bc;line-height:1.7}
+.menu-info{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;margin:25px 0}
+.menu-info div{background:#29213e;border:1px solid #49366c;padding:11px;border-radius:10px;font-size:12px}
+.main-btn,.secondary-btn,.next-btn{width:100%;padding:16px;margin-top:12px;border:none;border-radius:12px;cursor:pointer;font-size:15px;font-weight:bold;transition:.2s}
+.main-btn,.next-btn{color:white;background:linear-gradient(90deg,#8954e9,#bd81ff);box-shadow:0 0 22px #8954e944}
+.secondary-btn{background:#29213e;color:#d7c7f3;border:1px solid #594477}
+.main-btn:hover,.next-btn:hover,.secondary-btn:hover{filter:brightness(1.2);transform:translateY(-2px)}
+.menu-footer{color:#76698c!important;font-size:10px;letter-spacing:3px;margin-top:30px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:20px 0}
+.stat{padding:12px 5px;background:#29213e;border-radius:10px;text-align:center;color:#aaa2bc;font-size:11px}
+.stat strong{display:block;color:#d4b5ff;font-size:18px;margin-top:6px}
+.progress-bg{height:8px;background:#302744;border-radius:20px;overflow:hidden;margin-bottom:22px}
+.progress{height:100%;width:0%;background:linear-gradient(90deg,#925bff,#d1a5ff);transition:width .3s}
+.timer-area{text-align:center;margin:15px 0 22px}
+.timer{font-size:36px;font-weight:bold;color:#d1a5ff}
+.timer.danger{color:#ff6688;animation:pulse .6s infinite alternate}
+@keyframes pulse{to{opacity:.45}}
+#questionNumber{color:#bd9bff;font-size:12px;letter-spacing:2px}
+#question{font-size:22px;margin:12px 0 22px}
+#answers,#wildcardAnswers{display:grid;gap:11px}
+.answer{width:100%;padding:16px;text-align:left;border-radius:11px;border:1px solid #493b61;background:#29223d;color:white;font-size:14px;cursor:pointer;transition:.2s}
+.answer:hover:not(:disabled){background:#49316e;border-color:#b58aff;transform:translateY(-2px)}
+.answer:disabled{cursor:default;opacity:.85}
+.answer.correct{background:#174b39;border-color:#43d69b}
+.answer.wrong{background:#572b3b;border-color:#ff718b}
+#feedback,#wildcardFeedback{min-height:25px;margin-top:17px;color:#d1b8f6;font-size:14px;line-height:1.5}
+.lives{color:#ff7194;letter-spacing:4px}
+.result-score{font-size:58px;color:#d1a5ff;font-weight:bold;margin:15px 0}
+.share-box{margin-top:20px;padding:17px;border-radius:12px;background:#29213e;text-align:left}
+.share-box pre{white-space:pre-wrap;color:#d8c6f6;font-family:monospace;line-height:1.8}
+.room-code{padding:15px;margin:15px 0;background:#29213e;border:1px dashed #ae7aff;border-radius:12px;font-size:22px;font-weight:bold;letter-spacing:2px;overflow-wrap:anywhere}
+input{width:100%;padding:15px;margin-top:12px;background:#29213e;border:1px solid #594477;border-radius:10px;color:white;font-size:15px}
+.leaderboard{margin-top:20px;text-align:left}
+.player{display:flex;justify-content:space-between;padding:13px;margin-top:8px;background:#29213e;border-radius:9px;gap:10px}
+.small{color:#938aa6!important;font-size:11px;line-height:1.6}
+@media(max-width:500px){.game{padding:19px}#question{font-size:19px}.stats{grid-template-columns:repeat(2,1fr)}.logo{font-size:27px}}
+</style>
+</head>
+<body>
+<div class="game">
+  <div class="logo">MIND<span>IQ</span></div>
+  <div class="subtitle">THE ULTIMATE BRAIN CHALLENGE</div>
+  <div class="music-control"><button id="musicToggle" class="music-btn" onclick="toggleMusic()">♫ MUSIC: ON</button></div>
+
+  <div id="startScreen" class="menu">
+    <h1>Test Your Brain.</h1>
+    <p>20 questions. Limited lives. Against the clock.<br>How far can your mind go?</p>
+    <div class="menu-info"><div>🧠 20 Questions</div><div>⏱️ 20 Seconds</div><div>❤️ 3 Lives</div><div>⚡ ×1.3 Multiplier</div></div>
+    <button class="main-btn" onclick="startSolo()">START GAME →</button>
+    <button class="secondary-btn" onclick="hostGame()">CREATE MULTIPLAYER ROOM</button>
+    <button class="secondary-btn" onclick="showJoin()">JOIN A ROOM</button>
+    <p class="menu-footer">THINK DIFFERENTLY. THINK SMARTER.</p>
+  </div>
+
+  <div id="joinScreen" class="hidden">
+    <h1>Join a Room</h1><p>Enter the room code provided by the host.</p>
+    <input id="roomInput" placeholder="Enter room code">
+    <input id="playerName" placeholder="Your player name" maxlength="18">
+    <button class="main-btn" onclick="joinGame()">JOIN GAME</button>
+    <button class="secondary-btn" onclick="backMenu()">BACK</button>
+    <p id="joinStatus" class="small"></p>
+  </div>
+
+  <div id="lobbyScreen" class="hidden">
+    <h1>Multiplayer Lobby</h1><p>Share this room code with your friends.</p>
+    <div class="room-code" id="roomCode">Connecting...</div>
+    <button class="secondary-btn" onclick="copyRoom()">COPY ROOM CODE</button>
+    <div class="leaderboard"><h3>Players joined</h3><div id="lobbyPlayers"></div></div>
+    <button class="main-btn" onclick="startMultiplayer()">START MATCH</button>
+    <p class="small">Keep this page open while everyone plays.</p>
+  </div>
+
+  <div id="waitingScreen" class="hidden menu">
+    <h1>You're in!</h1><p id="waitingText">Waiting for the host to start the match...</p>
+    <div class="room-code">MIND IQ</div>
+  </div>
+
+  <div id="quizScreen" class="hidden">
+    <div class="stats">
+      <div class="stat">QUESTION<strong id="questionCount">1/20</strong></div>
+      <div class="stat">SCORE<strong id="score">0</strong></div>
+      <div class="stat">STREAK<strong id="streak">0 🔥</strong></div>
+      <div class="stat">LIVES<strong id="lives" class="lives">❤️❤️❤️</strong></div>
+    </div>
+    <div class="stat">MULTIPLIER<strong id="multiplier">×1.3</strong></div>
+    <div class="progress-bg"><div class="progress" id="progress"></div></div>
+    <div class="timer-area"><div class="small">TIME REMAINING</div><div class="timer" id="timer">20</div></div>
+    <div id="questionNumber">QUESTION 01</div>
+    <h1 id="question"></h1>
+    <div id="answers"></div>
+    <div id="feedback"></div>
+    <button id="nextButton" class="next-btn hidden" onclick="nextQuestion()">NEXT QUESTION →</button>
+  </div>
+
+  <div id="wildcardScreen" class="hidden">
+    <h1>WILDCARD ROUND</h1>
+    <p class="small">Try the questions you missed. These retries do not change your original score.</p>
+    <div id="wildcardQuestion"></div><div id="wildcardAnswers"></div><div id="wildcardFeedback"></div>
+    <button id="wildcardNext" class="next-btn hidden" onclick="nextWildcard()">NEXT →</button>
+  </div>
+
+  <div id="resultScreen" class="result hidden">
+    <h1>CHALLENGE COMPLETE</h1>
+    <div class="result-score" id="finalScore">0/20</div>
+    <h2 id="iqLevel"></h2><p id="resultText"></p><p id="resultDetails"></p>
+    <div class="share-box"><h3>YOUR MIND IQ RESULT</h3><pre id="shareGrid"></pre></div>
+    <button class="main-btn" onclick="shareResult()">COPY SHARE RESULT</button>
+    <button class="secondary-btn" onclick="location.reload()">PLAY AGAIN</button>
+    <p class="small">This is an entertainment-based reasoning score, not a standardized or clinically validated IQ measurement.</p>
+  </div>
+
+  <div id="scoreboardScreen" class="hidden">
+    <h1>LIVE SCOREBOARD</h1><p class="small">Players' results appear here as they finish.</p>
+    <div id="scoreboard" class="leaderboard"></div>
+    <button class="secondary-btn" onclick="location.reload()">BACK TO MENU</button>
+  </div>
+</div>
+
+<script>
+const questions = [
+{q:"What number comes next? 2, 4, 8, 16, 32, ?",answers:["48","64","56","52"],correct:1,category:"NUMBER PATTERNS"},
+{q:"Which one does NOT belong?",answers:["Triangle","Square","Circle","Cube"],correct:3,category:"LOGICAL REASONING"},
+{q:"Bird is to Nest as Bee is to:",answers:["Web","Hive","Cave","Den"],correct:1,category:"ANALOGIES"},
+{q:"Find the missing number: 3, 6, 11, 18, 27, ?",answers:["36","38","40","42"],correct:1,category:"NUMBER PATTERNS"},
+{q:"All Bloops are Razzies. All Razzies are Lazzies. Are all Bloops Lazzies?",answers:["Yes","No","Cannot be determined","Only some"],correct:0,category:"LOGICAL REASONING"},
+{q:"Which number does NOT fit? 4, 9, 16, 20, 25, 36",answers:["9","16","20","36"],correct:2,category:"PATTERN RECOGNITION"},
+{q:"What comes next? 1, 1, 2, 3, 5, 8, ?",answers:["11","12","13","15"],correct:2,category:"NUMBER PATTERNS"},
+{q:"If 5 machines make 5 products in 5 minutes, how long would 100 identical machines take to make 100 products?",answers:["100 minutes","20 minutes","5 minutes","1 minute"],correct:2,category:"PROBLEM SOLVING"},
+{q:"A family has 4 daughters. Each daughter has the same one brother. How many children are there?",answers:["4","5","8","9"],correct:1,category:"LOGICAL REASONING"},
+{q:"If yesterday was Monday, what day will it be the day after tomorrow?",answers:["Wednesday","Thursday","Friday","Saturday"],correct:1,category:"TIME REASONING"},
+{q:"Find the next number: 2, 6, 12, 20, 30, ?",answers:["36","40","42","44"],correct:2,category:"NUMBER PATTERNS"},
+{q:"All roses are flowers. Some flowers fade quickly. Can we conclude that some roses fade quickly?",answers:["Yes, definitely","No, not necessarily","All roses fade quickly","No roses fade"],correct:1,category:"LOGICAL REASONING"},
+{q:"Which is heavier?",answers:["1 kg of iron","1 kg of cotton","Both weigh the same","Cannot be determined"],correct:2,category:"CRITICAL THINKING"},
+{q:"Two fathers and two sons go fishing. Each catches one fish. They catch only 3 fish in total. How is this possible?",answers:["One fish escaped","There are three people: grandfather, father and son","One person caught two fish","The question is impossible"],correct:1,category:"LOGICAL REASONING"},
+{q:"A is taller than B. B is taller than C. Who is the shortest?",answers:["A","B","C","Cannot be determined"],correct:2,category:"LOGICAL REASONING"},
+{q:"What comes next? 100, 90, 81, 73, 66, ?",answers:["60","59","61","58"],correct:0,category:"NUMBER PATTERNS"},
+{q:"Find the missing number: 1, 4, 9, 16, 25, ?",answers:["30","35","36","49"],correct:2,category:"PATTERN RECOGNITION"},
+{q:"If 3 cats catch 3 mice in 3 minutes, how long would 6 cats take to catch 6 mice at the same rate?",answers:["6 minutes","3 minutes","9 minutes","12 minutes"],correct:1,category:"PROBLEM SOLVING"},
+{q:"A farmer has 17 sheep. All but 9 run away. How many sheep remain?",answers:["8","9","17","0"],correct:1,category:"CRITICAL THINKING"},
+{q:"What number completes the pattern? 2, 5, 10, 17, 26, ?",answers:["35","36","37","38"],correct:2,category:"ADVANCED PATTERNS"}
+];
+
+let current=0,score=0,streak=0,bestStreak=0,lives=3,timeLeft=20,timerInterval=null;
+let multiplierActive=true,wildcard=[],wildcardCurrent=0,answered=false,resultCorrect=[];
+let gameMode="solo",playerName="Player",peer=null,hostConnection=null,connections=[],roomId="",players={},isHost=false;
+let shuffledCurrent=[],wildcardShuffled=[],shareText="";
+
+let audioContext;
+let musicEnabled = true;
+let musicTimer = null;
+let musicStep = 0;
+let musicNodes = [];
+const musicNotes = [220.00, 261.63, 329.63, 392.00, 329.63, 261.63, 293.66, 349.23];
+
+function getAudioContext(){
+  if(!audioContext) audioContext = new (window.AudioContext || window.webkitAudioContext)();
+  if(audioContext.state === "suspended") audioContext.resume();
+  return audioContext;
+}
+
+function playMusicNote(frequency, duration, volume, type="sine"){
+  const ctx = getAudioContext();
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  const now = ctx.currentTime;
+  osc.type = type;
+  osc.frequency.setValueAtTime(frequency, now);
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(volume, now + 0.12);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + duration + 0.03);
+  musicNodes.push(osc);
+  osc.onended = () => { musicNodes = musicNodes.filter(node => node !== osc); };
+}
+
+function startBackgroundMusic(){
+  if(!musicEnabled || musicTimer) return;
+  try{
+    getAudioContext();
+    musicStep = 0;
+    const playStep = () => {
+      if(!musicEnabled) return;
+      const note = musicNotes[musicStep % musicNotes.length];
+      // Soft ambient arpeggio with a warm, low supporting note.
+      playMusicNote(note, 0.72, 0.018, "sine");
+      if(musicStep % 4 === 0) playMusicNote(note / 2, 1.35, 0.012, "triangle");
+      if(musicStep % 8 === 0) playMusicNote(note * 1.5, 0.48, 0.006, "sine");
+      musicStep++;
+    };
+    playStep();
+    musicTimer = setInterval(playStep, 650);
+  }catch(e){
+    // The game remains playable if Web Audio is unavailable.
+  }
+}
+
+function stopBackgroundMusic(){
+  if(musicTimer){ clearInterval(musicTimer); musicTimer = null; }
+  musicNodes.forEach(node => { try{ node.stop(); }catch(e){} });
+  musicNodes = [];
+}
+
+function toggleMusic(){
+  musicEnabled = !musicEnabled;
+  const button = document.getElementById("musicToggle");
+  button.textContent = musicEnabled ? "♫ MUSIC: ON" : "♫ MUSIC: OFF";
+  if(musicEnabled) startBackgroundMusic();
+  else stopBackgroundMusic();
+}
+
+function playClick(){
+  try{
+    if(!audioContext) audioContext=new (window.AudioContext||window.webkitAudioContext)();
+    if(audioContext.state==="suspended") audioContext.resume();
+    const osc=audioContext.createOscillator(),gain=audioContext.createGain();
+    osc.type="sine";osc.frequency.setValueAtTime(700,audioContext.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(350,audioContext.currentTime+.06);
+    gain.gain.setValueAtTime(.10,audioContext.currentTime);
+    gain.gain.exponentialRampToValueAtTime(.001,audioContext.currentTime+.07);
+    osc.connect(gain);gain.connect(audioContext.destination);
+    osc.start();osc.stop(audioContext.currentTime+.07);
+  }catch(e){}
+}
+document.addEventListener("click",e=>{if(e.target.closest("button"))playClick()});
+
+function hideAll(){
+  ["startScreen","joinScreen","lobbyScreen","waitingScreen","quizScreen","wildcardScreen","resultScreen","scoreboardScreen"]
+  .forEach(id=>document.getElementById(id).classList.add("hidden"));
+}
+function backMenu(){hideAll();document.getElementById("startScreen").classList.remove("hidden")}
+function showJoin(){hideAll();document.getElementById("joinScreen").classList.remove("hidden")}
+function startSolo(){startBackgroundMusic();gameMode="solo";playerName="Player";beginGame()}
+
+function hostGame(){
+  startBackgroundMusic();
+  gameMode="multiplayer";isHost=true;hideAll();
+  document.getElementById("lobbyScreen").classList.remove("hidden");
+  document.getElementById("roomCode").textContent="Connecting...";
+  peer=new Peer();
+  peer.on("open",id=>{
+    roomId=id;
+    document.getElementById("roomCode").textContent=id;
+    players[id]={name:"Host",status:"Ready",score:0};
+    updateLobby();
+  });
+  peer.on("connection",conn=>{
+    connections.push(conn);
+    conn.on("data",data=>{
+      if(data.type==="JOIN"){
+        players[conn.peer]={name:String(data.name||"Player").slice(0,18),status:"Ready",score:0};
+        conn.send({type:"WELCOME",name:players[conn.peer].name});
+        updateLobby();
+      }
+      if(data.type==="RESULT"&&players[conn.peer]){
+        players[conn.peer].score=data.score;
+        players[conn.peer].correct=data.correct;
+        players[conn.peer].status="Finished";
+        updateScoreboard();
+      }
+    });
+    conn.on("close",()=>{
+      if(players[conn.peer]){players[conn.peer].status="Disconnected";updateLobby()}
+    });
+  });
+  peer.on("error",error=>{alert("Multiplayer connection error: "+error.type);backMenu()});
+}
+function updateLobby(){
+  const box=document.getElementById("lobbyPlayers");box.replaceChildren();
+  Object.values(players).forEach(p=>{
+    const row=document.createElement("div");row.className="player";
+    const n=document.createElement("span");n.textContent=p.name;
+    const s=document.createElement("span");s.textContent=p.status;
+    row.append(n,s);box.append(row);
+  });
+}
+function copyRoom(){copyText(roomId)}
+function startMultiplayer(){startBackgroundMusic();broadcast({type:"START"});beginGame()}
+function joinGame(){
+  startBackgroundMusic();
+  const code=document.getElementById("roomInput").value.trim();
+  const name=document.getElementById("playerName").value.trim();
+  if(!code||!name){document.getElementById("joinStatus").textContent="Enter both a room code and player name.";return}
+  gameMode="multiplayer";isHost=false;playerName=name.slice(0,18);
+  document.getElementById("joinStatus").textContent="Connecting...";
+  peer=new Peer();
+  peer.on("open",()=>{
+    hostConnection=peer.connect(code);
+    hostConnection.on("open",()=>{
+      hostConnection.send({type:"JOIN",name:playerName});
+      hideAll();document.getElementById("waitingScreen").classList.remove("hidden");
+    });
+    hostConnection.on("data",data=>{
+      if(data.type==="WELCOME")playerName=data.name;
+      if(data.type==="START")beginGame();
+    });
+    hostConnection.on("error",()=>{document.getElementById("joinStatus").textContent="Could not connect. Check the room code."});
+  });
+  peer.on("error",error=>{document.getElementById("joinStatus").textContent="Connection failed: "+error.type});
+}
+function broadcast(data){connections.forEach(c=>{if(c.open)c.send(data)})}
+
+function beginGame(){
+  current=0;score=0;streak=0;bestStreak=0;lives=3;timeLeft=20;multiplierActive=true;
+  wildcard=[];wildcardCurrent=0;resultCorrect=[];
+  hideAll();document.getElementById("quizScreen").classList.remove("hidden");show();
+}
+function shuffleAnswers(q){
+  const options=q.answers.map((text,index)=>({text,originalIndex:index}));
+  for(let i=options.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[options[i],options[j]]=[options[j],options[i]]}
+  return options;
+}
+function startTimer(){
+  clearInterval(timerInterval);timeLeft=20;
+  const timer=document.getElementById("timer");timer.textContent=timeLeft;timer.classList.remove("danger");
+  timerInterval=setInterval(()=>{
+    timeLeft--;timer.textContent=timeLeft;
+    if(timeLeft<=5)timer.classList.add("danger");
+    if(timeLeft<=0){clearInterval(timerInterval);pick(-1)}
+  },1000);
+}
+function show(){
+  answered=false;
+  const q=questions[current];shuffledCurrent=shuffleAnswers(q);
+  document.getElementById("question").textContent=q.q;
+  document.getElementById("questionNumber").textContent=q.category;
+  document.getElementById("questionCount").textContent=`${current+1}/20`;
+  document.getElementById("score").textContent=score;
+  document.getElementById("streak").textContent=streak+" 🔥";
+  document.getElementById("lives").textContent="❤️".repeat(lives)+"🖤".repeat(3-lives);
+  document.getElementById("multiplier").textContent=multiplierActive?"×1.3":"×1.0";
+  document.getElementById("progress").style.width=`${current/questions.length*100}%`;
+  document.getElementById("feedback").textContent="";
+  document.getElementById("nextButton").classList.add("hidden");
+  const box=document.getElementById("answers");box.replaceChildren();
+  shuffledCurrent.forEach((o,i)=>{
+    const b=document.createElement("button");b.className="answer";b.textContent=o.text;b.onclick=()=>pick(i);box.append(b);
+  });
+  startTimer();
+}
+function pick(i){
+  if(answered)return;answered=true;clearInterval(timerInterval);
+  const q=questions[current],buttons=document.querySelectorAll("#answers button");
+  buttons.forEach(b=>b.disabled=true);
+  const correctPosition=shuffledCurrent.findIndex(o=>o.originalIndex===q.correct);
+  if(i===correctPosition){
+    const points=multiplierActive?130:100;score+=points;streak++;bestStreak=Math.max(bestStreak,streak);
+    resultCorrect.push(true);buttons[i].classList.add("correct");
+    document.getElementById("feedback").textContent=`CORRECT! +${points} POINTS ${streak>=3?"🔥 "+streak+" STREAK!":""}`;
+  }else{
+    lives--;streak=0;multiplierActive=false;wildcard.push(q);resultCorrect.push(false);
+    if(i>=0)buttons[i].classList.add("wrong");
+    buttons[correctPosition].classList.add("correct");
+    document.getElementById("feedback").textContent=i===-1?"TIME'S UP! You lost a life and your multiplier.":"WRONG ANSWER! You lost a life and your multiplier.";
+  }
+  document.getElementById("score").textContent=score;
+  document.getElementById("streak").textContent=streak+" 🔥";
+  document.getElementById("lives").textContent="❤️".repeat(lives)+"🖤".repeat(3-lives);
+  document.getElementById("multiplier").textContent=multiplierActive?"×1.3":"×1.0";
+  document.getElementById("nextButton").classList.remove("hidden");
+  document.getElementById("nextButton").textContent=lives===0?"SEE RESULTS →":"NEXT QUESTION →";
+}
+function nextQuestion(){
+  current++;
+  if(current<questions.length&&lives>0)show();
+  else if(wildcard.length>0)startWildcard();
+  else finishGame();
+}
+function startWildcard(){
+  hideAll();document.getElementById("wildcardScreen").classList.remove("hidden");
+  wildcardCurrent=0;showWildcard();
+}
+function showWildcard(){
+  answered=false;const q=wildcard[wildcardCurrent];wildcardShuffled=shuffleAnswers(q);
+  document.getElementById("wildcardQuestion").textContent=q.q;
+  document.getElementById("wildcardFeedback").textContent="";
+  document.getElementById("wildcardNext").classList.add("hidden");
+  const box=document.getElementById("wildcardAnswers");box.replaceChildren();
+  wildcardShuffled.forEach((o,i)=>{
+    const b=document.createElement("button");b.className="answer";b.textContent=o.text;b.onclick=()=>pickWildcard(i);box.append(b);
+  });
+}
+function pickWildcard(i){
+  if(answered)return;answered=true;
+  const q=wildcard[wildcardCurrent],correctPosition=wildcardShuffled.findIndex(o=>o.originalIndex===q.correct);
+  const buttons=document.querySelectorAll("#wildcardAnswers button");buttons.forEach(b=>b.disabled=true);
+  if(i===correctPosition){buttons[i].classList.add("correct");document.getElementById("wildcardFeedback").textContent="Correct! Nice recovery."}
+  else{if(i>=0)buttons[i].classList.add("wrong");buttons[correctPosition].classList.add("correct");document.getElementById("wildcardFeedback").textContent="Correct answer: "+q.answers[q.correct]}
+  document.getElementById("wildcardNext").classList.remove("hidden");
+}
+function nextWildcard(){wildcardCurrent++;if(wildcardCurrent<wildcard.length)showWildcard();else finishGame()}
+
+function finishGame(){
+  clearInterval(timerInterval);hideAll();
+  const correct=resultCorrect.filter(Boolean).length;
+  let level,description;
+  if(correct<=5){level="Getting Started";description="Keep practising. Every challenge helps build your reasoning skills."}
+  else if(correct<=10){level="Developing Thinker";description="You're developing your logical thinking and problem-solving."}
+  else if(correct<=15){level="Strong Thinker";description="You demonstrated good reasoning and pattern recognition."}
+  else if(correct<=18){level="Excellent Thinker";description="Excellent performance across different reasoning challenges."}
+  else{level="Outstanding Thinker";description="Outstanding performance! You solved nearly every challenge."}
+  document.getElementById("resultScreen").classList.remove("hidden");
+  document.getElementById("finalScore").textContent=`${correct}/20`;
+  document.getElementById("iqLevel").textContent=level;
+  document.getElementById("resultText").textContent=description;
+  document.getElementById("resultDetails").textContent=`Points: ${score} | Best streak: ${bestStreak} | Lives remaining: ${lives}`;
+  createShareGrid();
+  if(gameMode==="multiplayer"){
+    if(isHost){
+      players[roomId].score=score;players[roomId].correct=correct;players[roomId].status="Finished";updateScoreboard();
+    }else if(hostConnection&&hostConnection.open){
+      hostConnection.send({type:"RESULT",score,correct,name:playerName});
+    }
+  }
+}
+function createShareGrid(){
+  const grid=resultCorrect.map(v=>v?"🟩":"🟥"),rows=[];
+  for(let i=0;i<grid.length;i+=5)rows.push(grid.slice(i,i+5).join(""));
+  shareText=`🧠 MIND IQ CHALLENGE\n👤 ${playerName}\n🎯 Score: ${resultCorrect.filter(Boolean).length}/20\n⚡ Points: ${score}\n🔥 Best streak: ${bestStreak}\n\n${rows.join("\n")}\n\nCan you beat my score?`;
+  document.getElementById("shareGrid").textContent=shareText;
+}
+async function copyText(text){
+  try{await navigator.clipboard.writeText(text);alert("Copied to clipboard!")}
+  catch(e){const area=document.createElement("textarea");area.value=text;document.body.append(area);area.select();document.execCommand("copy");area.remove();alert("Copied!")}
+}
+function shareResult(){copyText(shareText)}
+function updateScoreboard(){
+  hideAll();document.getElementById("scoreboardScreen").classList.remove("hidden");
+  const box=document.getElementById("scoreboard");box.replaceChildren();
+  const sorted=Object.values(players).sort((a,b)=>(b.score||0)-(a.score||0));
+  sorted.forEach((p,index)=>{
+    const row=document.createElement("div");row.className="player";
+    const n=document.createElement("span");n.textContent=`${index+1}. ${p.name}`;
+    const s=document.createElement("span");s.textContent=p.status==="Finished"?`${p.correct}/20 | ${p.score} pts`:p.status;
+    row.append(n,s);box.append(row);
+  });
+}
+</script>
+</body>
+</html>
